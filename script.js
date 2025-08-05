@@ -3,6 +3,7 @@ class TodoApp {
         this.todos = JSON.parse(localStorage.getItem('todos')) || [];
         this.currentFilter = 'all';
         this.editingId = null;
+        this.toggleDebounce = new Map(); // 防抖映射，存储每个todo的最后点击时间
         
         this.initElements();
         this.bindEvents();
@@ -11,7 +12,6 @@ class TodoApp {
     
     initElements() {
         this.todoInput = document.getElementById('todoInput');
-        this.deadlineInput = document.getElementById('deadlineInput');
         this.addBtn = document.getElementById('addBtn');
         this.todoList = document.getElementById('todoList');
         this.emptyState = document.getElementById('emptyState');
@@ -58,23 +58,19 @@ class TodoApp {
             return;
         }
         
-        const deadline = this.deadlineInput.value;
-        
         const todo = {
             id: Date.now(),
             text: text,
             completed: false,
-            createdAt: new Date().toISOString(),
-            deadline: deadline || null
+            createdAt: new Date().toISOString()
         };
         
         this.todos.unshift(todo);
         this.todoInput.value = '';
-        this.deadlineInput.value = '';
         this.addBtn.style.opacity = '0.5';
         this.saveTodos();
         this.render();
-        this.showNotification('待办事项添加成功！', 'success');
+        this.showNotification('今日事今日毕，加油！', 'success');
     }
     
     deleteTodo(id) {
@@ -87,6 +83,16 @@ class TodoApp {
     }
     
     toggleTodo(id) {
+        const now = Date.now();
+        const lastToggleTime = this.toggleDebounce.get(id) || 0;
+        
+        // 防抖：300ms内的重复点击将被忽略
+        if (now - lastToggleTime < 300) {
+            return;
+        }
+        
+        this.toggleDebounce.set(id, now);
+        
         const todo = this.todos.find(todo => todo.id === id);
         if (todo) {
             todo.completed = !todo.completed;
@@ -206,7 +212,6 @@ class TodoApp {
     
     createTodoElement(todo) {
         const isEditing = this.editingId === todo.id;
-        const deadlineText = this.formatDeadline(todo.deadline);
         
         return `
             <li class="todo-item ${todo.completed ? 'completed' : ''}" data-id="${todo.id}">
@@ -216,7 +221,6 @@ class TodoApp {
                         `<input type="text" class="edit-input" value="${this.escapeHtml(todo.text)}" data-action="save-edit" maxlength="100">` :
                         `<span class="todo-text">${this.escapeHtml(todo.text)}</span>`
                     }
-                    ${deadlineText ? deadlineText : ''}
                 </div>
                 <div class="todo-actions">
                     ${isEditing ? 
@@ -245,6 +249,12 @@ class TodoApp {
             
             const id = parseInt(todoItem.dataset.id);
             const action = e.target.closest('[data-action]')?.dataset.action;
+            
+            // 如果点击的是待办事项文字，也触发切换状态
+            if (e.target.classList.contains('todo-text')) {
+                this.toggleTodo(id);
+                return;
+            }
             
             switch (action) {
                 case 'toggle':
@@ -307,40 +317,7 @@ class TodoApp {
         return div.innerHTML;
     }
     
-    formatDeadline(deadline) {
-        if (!deadline) return null;
-        
-        const deadlineDate = new Date(deadline);
-        const now = new Date();
-        const diffTime = deadlineDate - now;
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        
-        const options = {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        };
-        
-        const formattedDate = deadlineDate.toLocaleDateString('zh-CN', options);
-        let cssClass = '';
-        let text = '';
-        
-        if (diffDays < 0) {
-            cssClass = 'overdue';
-            text = `已过期 ${formattedDate}`;
-        } else if (diffDays === 0) {
-            cssClass = 'due-today';
-            text = `今天 ${formattedDate}`;
-        } else if (diffDays === 1) {
-            cssClass = 'due-soon';
-            text = `明天 ${formattedDate}`;
-        } else {
-            text = formattedDate;
-        }
-        
-        return `<span class="todo-deadline ${cssClass}"><i class="fas fa-clock"></i> ${text}</span>`;
-    }
+
     
     showNotification(message, type = 'info') {
         // 创建通知元素
