@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简记 - 极简待办</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>简记</h1>
+        </header>
+        
+        <div class="todo-input-section">
+            <div class="input-container">
+                <input type="text" id="todoInput" placeholder="添加待办事项..." maxlength="100">
+                <div class="deadline-container">
+                    <label for="deadlineInput">截止时间:</label>
+                    <input type="datetime-local" id="deadlineInput" class="deadline-input">
+                </div>
+                <button id="addBtn" class="add-btn">
+                    添加
+                </button>
+            </div>
+        </div>
+        
+        <div class="filter-section">
+            <button class="filter-btn active" data-filter="all">全部</button>
+            <button class="filter-btn" data-filter="active">待完成</button>
+            <button class="filter-btn" data-filter="completed">已完成</button>
+        </div>
+        
+        <div class="todo-list-section">
+            <ul id="todoList" class="todo-list"></ul>
+            <div id="emptyState" class="empty-state">
+                <i class="fas fa-list-ul"></i>
+                <p>还没有待办事项</p>
+                <span>创建第一个任务开始吧</span>
+            </div>
+        </div>
+        
+        <div class="stats-section">
+            <div class="stats">
+                <span id="totalCount">总计: 0</span>
+                <span id="completedCount">已完成: 0</span>
+                <span id="activeCount">待完成: 0</span>
+            </div>
+            <button id="clearCompleted" class="clear-btn">
+                清除已完成
+            </button>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
